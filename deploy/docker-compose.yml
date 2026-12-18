@@ -26,7 +26,6 @@ services:
       - whoami_data:/data
     environment:
       - REDIS_URL=redis://redis:6379/0
-      - DNS_ZONE=${DNS_ZONE}
       - IPV4_HOST=${IPV4_HOST}
       - IPV6_HOST=${IPV6_HOST}
       - GEOIP_PATH=/var/opt/GeoIP
@@ -54,9 +53,12 @@ services:
     restart: unless-stopped
     ports:
       - "${DNS_PORT:-5353}:53/udp" # host 5353 → contenedor 53/udp
+      - "${DNS_PORT:-5353}:53/tcp" # Para tcp por norma para servidores autoritativos
     environment:
       - REDIS_URL=redis://redis:6379/0
-      - DNS_ZONE=${DNS_ZONE:-dns-leak.host.com}
+      - DNS_ZONE=${DNS_ZONE}
+      - NS_HOST=${NS_HOST}
+      - HOSTMASTER_MAIL=${HOSTMASTER_MAIL}
       - DNS_PORT=53 # dentro del contenedor escucha en 53
       - LOG_LEVEL=${LOG_LEVEL:-INFO}
       - LOG_FILE=/var/log/whoami/dns.log

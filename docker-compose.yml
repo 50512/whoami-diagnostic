@@ -12,7 +12,7 @@ services:
       - IPV6_HOST=${IPV6_HOST}
       - MAIN_HOST=${MAIN_HOST}
       - REALTIME_URL=${REALTIME_URL}
-      - LEAK_ZONE=${DNS_ZONE:-dns.whoami.local}
+      - LEAK_ZONE=${DNS_ZONE} # Sin zona por defecto
       - WEB_ENV=${WEB_ENV}
     volumes:
       - ./web/caddy:/etc/caddy
@@ -44,7 +44,6 @@ services:
       - ./api:/app
     environment:
       - REDIS_URL=redis://redis:6379/0
-      - DNS_ZONE=${DNS_ZONE:-dns.whoami.local}
       - IPV4_HOST=${IPV4_HOST}
       - IPV6_HOST=${IPV6_HOST}
       - LOG_LEVEL=${LOG_LEVEL}
@@ -59,10 +58,12 @@ services:
     restart: unless-stopped
     ports:
       - "${DNS_PORT:-5353}:53/udp" # host 5353 -> contenedor 53/udp
+      - "${DNS_PORT:-5353}:53/tcp" # Para tcp por norma para servidores autoritativos
     environment:
       - REDIS_URL=redis://redis:6379/0
-      - DNS_ZONE=${DNS_ZONE:-dns-leak.host.com}
-      - ANSWER_IP=${ANSWER_IP:-127.0.0.1}
+      - DNS_ZONE=${DNS_ZONE}
+      - NS_HOST=${NS_HOST}
+      - HOSTMASTER_MAIL=${HOSTMASTER_MAIL}
       - DNS_PORT=53 # dentro del contenedor escucha en 53
       - LOG_LEVEL=${LOG_LEVEL}
     volumes:

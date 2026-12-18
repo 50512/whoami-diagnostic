@@ -45,7 +45,7 @@ async def text_plain_data(request: Request):
         headers.append(f"{header}: {data["headers"].get(header, "-")}")
 
     res = f"""\
-# Diagnostic (txt)
+# whoami diagnostic --txt
 ## IP info
 IP: {data.get("ip", "-")}
 ASN: AS{data.get("asn", "-")} - {data.get("asn_org", "")}

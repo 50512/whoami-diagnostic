@@ -4,8 +4,21 @@ Registro de los cambios efectuados y los cambios pendientes.
 
 ## Pendientes
 
+**Tratar con urgencia:**
+
+- [ ] _Leak DNS_: Reducir longitud del token.
+- [ ] _Leak DNS_: Test deshabilitado por defecto, habilitado solo con HOST leak.
+- [ ] _Leak DNS_: Rondas cambiadas a max 4 paralelas hasta 2 que no sumen IPs.
+- [ ] _Leak DNS_: Token pedido por `POST` al servidor.
+- [ ] _Leak DNS_: Devuelve `NODATA`, `NOERROR` y `SOA` a toda petición a la zona.
+- [ ] _Leak DNS_: TTL a 5s.
+- [ ] _Leak DNS_: Caché de uso de 24 horas para cada token (ningún token generado en las últimas 24 horas se registra nuevamente).
+
+---
+
 - [ ] Página de docs: Endpoints disponibles, como usar, limitantes respecto a la GUI.
 - [ ] Descargar los resultados (json, md o pdf).
+- [ ] Metadata para SEO (necesita implementación en el UI-Kit).
 
 ## Versiones
 
