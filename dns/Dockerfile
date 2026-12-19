@@ -16,5 +16,5 @@ COPY pyproject.toml uv.lock ./
 RUN uv sync --no-dev --frozen
 COPY . .
 
-EXPOSE 53/udp
+EXPOSE 53/udp 53/tcp
 CMD ["python", "-m", "dns_server"]

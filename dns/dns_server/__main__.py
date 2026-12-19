@@ -17,12 +17,38 @@ import redis.asyncio as aioredis
 LOG_LEVEL = os.environ.get("LOG_LEVEL", "INFO").upper()
 LOG_FILE = os.environ.get("LOG_FILE")
 DNS_PORT = int(os.environ.get("DNS_PORT", "53"))
-DNS_ZONE = os.environ.get("DNS_ZONE", "dns-leak.host.com")
-ANSWER_IP = {"v4": "127.0.0.1", "v6": "::1"}
 REDIS_URL = os.environ.get("REDIS_URL", "redis://redis:6379/0")
 
-ZONE = dns.name.from_text(DNS_ZONE)
-TTL = 60
+
+def get_name_from_env(zone_env: str) -> dns.name.Name:
+    """
+    Recibe una variable de entorno y la procesa como nombre DNS.
+    Cierra el programa si la variable no existe o es inválida.
+    """
+    zone_text = os.environ.get(zone_env)
+    if not zone_text:
+        raise SystemExit(f"{zone_env} debe existir.")
+
+    try:
+        zone = dns.name.from_text(zone_text)
+    except Exception:
+        log.exception("Error al generar el nombre.")
+        raise SystemExit(f"{zone_env} invalido: {zone_text}")
+
+    if len(zone.labels) < 3:
+        raise SystemExit(f"{zone_env} invalido: {zone_text}")
+    return zone
+
+
+ZONE = get_name_from_env("DNS_ZONE")
+NS_HOST = get_name_from_env("NS_HOST")
+HOSTMASTER_MAIL = get_name_from_env("HOSTMASTER_MAIL")
+
+SOA = dns.rrset.from_text(
+    ZONE, 60, "IN", "SOA", f"{NS_HOST} {HOSTMASTER_MAIL} 1 3600 600 86400 5"
+)
+NS = dns.rrset.from_text(ZONE, 3600, "IN", "NS", str(NS_HOST))
+
 LEAK_KEY_TTL = 60
 TOKEN_RE = re.compile(r"^[a-f0-9]{32}$")
 
@@ -154,14 +180,16 @@ class LeakResolverProtocol(asyncio.DatagramProtocol):
             response.set_rcode(dns.rcode.REFUSED)
             log.debug(f"Respuesta nula para {q_name}({dns.rdatatype.to_text(q_type)})")
             return response
-        if q_type == dns.rdatatype.A:
-            response.answer.append(
-                dns.rrset.from_text(q_name, TTL, "IN", "A", ANSWER_IP["v4"])
-            )
-        elif q_type == dns.rdatatype.AAAA:
-            response.answer.append(
-                dns.rrset.from_text(q_name, TTL, "IN", "AAAA", ANSWER_IP["v6"])
-            )
+
+        response.flags |= dns.flags.AA
+
+        if q_name == ZONE and q_type == dns.rdatatype.SOA:
+            response.answer.append(SOA)
+        elif q_name == ZONE and q_type == dns.rdatatype.NS:
+            response.answer.append(NS)
+        else:
+            response.authority.append(SOA)  # Respuesta NODATA para todo lo demás
+
         return response
 
     async def _record(
@@ -293,7 +321,7 @@ async def main():
     transport, _ = await loop.create_datagram_endpoint(
         lambda: LeakResolverProtocol(redis), local_addr=("0.0.0.0", DNS_PORT)
     )
-    log.info(f"DNS leak server activo en:{DNS_PORT}/udp | zona {DNS_ZONE}")
+    log.info(f"DNS leak server activo en:{DNS_PORT}/udp | zona {ZONE}")
 
     try:
         await asyncio.Event().wait()

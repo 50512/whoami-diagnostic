@@ -31,6 +31,7 @@ services:
       - ALLOWED_HOSTS=${MAIN_HOST}
     volumes:
       - ./web/app:/app
+      - ./docs:/app/src/content/docs:ro
 
   api:
     build:
