@@ -1,10 +1,79 @@
 import ipaddress
 import logging
+import os
+from dataclasses import dataclass
 
 log = logging.getLogger("dns")
 
+_DEFAULT_TRUSTED = (
+    "127.0.0.0/8,10.0.0.0/8,172.16.0.0/12,192.168.0.0/16,::1/128,fc00::/7"
+)
+
+IPNetwork = ipaddress.IPv4Network | ipaddress.IPv6Network
+
+
 PPV2_SIGNATURE = b"\r\n\r\n\x00\r\nQUIT\n"
 PPV2_FIXED_LEN = 16
+
+
+@dataclass(frozen=True, slots=True)
+class ProxyPolicy:
+    """
+    Controla la activación y confianza del ProxyProtocol.
+    PROXY_PROTOCOL=OFF -> Nunca procesa PP.
+    PROXY_PROTOCOL=ON  -> Procesa solo si el peer esta en TRUSTED_PROXIES.
+    """
+
+    enabled: bool
+    trusted: tuple[IPNetwork, ...]
+
+    @classmethod
+    def from_env(cls) -> ProxyPolicy:
+        """
+        Genera la política de proxies desde las variables de entorno.
+        """
+
+        mode = os.environ.get("PROXY_PROTOCOL", "ON").strip().upper()
+        if mode not in ("ON", "OFF"):
+            raise SystemExit(f"PROXY_PROTOCOL invalido: {mode} (ON|OFF)")
+        if mode == "OFF":
+            return cls(False, ())
+
+        nets: list[IPNetwork] = []
+        for item in os.environ.get("TRUSTED_PROXIES", _DEFAULT_TRUSTED).split(","):
+            item = item.strip()
+            if not item:
+                continue
+            try:
+                nets.append(ipaddress.ip_network(item, strict=False))
+            except ValueError:
+                raise SystemExit(f"TRUSTED_PROXIES invalido: {item}")
+        if not nets:
+            raise SystemExit(
+                "TRUSTED_PROXIES vacío. Usa PROXY_PROTOCOL=OFF o añade los proxies confiables"
+            )
+        return cls(True, tuple(nets))
+
+    def trusts(self, peer_ip: str | None) -> bool:
+        """
+        Devuelve si una IP es confiable o no.
+        """
+
+        if not self.enabled or not peer_ip:
+            return False
+        try:
+            addr = ipaddress.ip_address(peer_ip)
+        except ValueError:
+            return False
+        if addr.version == 6 and addr.ipv4_mapped:
+            addr = addr.ipv4_mapped
+        return any(addr in net for net in self.trusted)
+
+    def describe(self) -> str:
+        """Devuelve una string con la política actual"""
+        if not self.enabled:
+            return "OFF"
+        return "ON, confiando en " + ", ".join(map(str, self.trusted))
 
 
 def ppv2_block_len(head: bytes) -> int | None:

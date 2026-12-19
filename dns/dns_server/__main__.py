@@ -6,6 +6,7 @@ from logging.handlers import RotatingFileHandler
 import redis.asyncio as aioredis
 
 from .leak import ZONE, LeakService
+from .proxy_protocol import ProxyPolicy
 from .tcp import TcpServer
 from .udp import UdpProtocol
 
@@ -35,14 +36,19 @@ async def main():
     service = LeakService(redis)
     loop = asyncio.get_running_loop()
 
+    policy = ProxyPolicy.from_env()
     udp_transport, _ = await loop.create_datagram_endpoint(
-        lambda: UdpProtocol(service), local_addr=("0.0.0.0", DNS_PORT)
+        lambda: UdpProtocol(service, policy), local_addr=("0.0.0.0", DNS_PORT)
     )
     tcp_server = await asyncio.start_server(
-        TcpServer(service).handle_client, "0.0.0.0", DNS_PORT, reuse_address=True
+        TcpServer(service, policy).handle_client,
+        "0.0.0.0",
+        DNS_PORT,
+        reuse_address=True,
     )
 
     log.info(f"DNS leak server activo en:{DNS_PORT}/udp+tcp | zona {ZONE}")
+    log.info(f"PROXY v2: {policy.describe()}")
 
     try:
         async with tcp_server:

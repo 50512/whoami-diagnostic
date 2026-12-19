@@ -9,7 +9,7 @@ services:
       - MAIN_HOST=${MAIN_HOST}
       - REALTIME_URL=${REALTIME_URL}
       - LEAK_ZONE=${DNS_ZONE}
-      - TRUSTED_PROXIES=${TRUSTED_PROXIES}
+      - TRUSTED_PROXIES=${TRUSTED_PROXIES_WEB}
       - TRUSTED_HEADERS=${TRUSTED_HEADERS}
     depends_on:
       - api
@@ -59,6 +59,8 @@ services:
       - DNS_ZONE=${DNS_ZONE}
       - NS_HOST=${NS_HOST}
       - HOSTMASTER_MAIL=${HOSTMASTER_MAIL}
+      - TRUSTED_PROXIES=${TRUSTED_PROXIES_DNS}
+      - PROXY_PROTOCOL=${PROXY_PROTOCOL_DNS}
       - DNS_PORT=53 # dentro del contenedor escucha en 53
       - LOG_LEVEL=${LOG_LEVEL:-INFO}
       - LOG_FILE=/var/log/whoami/dns.log
