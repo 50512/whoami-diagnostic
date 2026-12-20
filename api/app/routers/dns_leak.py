@@ -1,5 +1,8 @@
 import logging
+import os
 import re
+import secrets
+import time
 
 from fastapi import APIRouter, Request, status
 from fastapi.responses import JSONResponse
@@ -11,8 +14,37 @@ from app.lib.ip_addr_utils import ip_key, net_key
 log = logging.getLogger("fastapi.dnsleak")
 router = APIRouter(prefix="/dns-leak", tags=["dns-leak"])
 
-TEST_ID_RE = re.compile(r"^[0-9a-f]{32}$")
+LEAK_ZONE = os.environ.get("LEAK_ZONE")
+TEST_ID_LEN = 12  # Siempre número par
+TEST_ID_RE = re.compile(rf"^[a-f0-9]{{{TEST_ID_LEN}}}$")
 LEAK_KEY_PREFIX = "dnsleak:"
+TEST_ID_USE_TTL = 43200  # 12 horas
+
+
+@router.post("/start")
+async def create_id(request: Request):
+    """
+    Genera el identificador para la prueba,
+    evita colisiones y lo registra con su
+    marca de tiempo.
+    """
+    redis = request.app.state.redis
+    now = int(time.time())
+
+    success = None
+    while success is None:
+        test_id = secrets.token_hex(int(TEST_ID_LEN / 2))
+        success = await redis.set(
+            f"{LEAK_KEY_PREFIX}tok:{test_id}", now, nx=True, ex=TEST_ID_USE_TTL
+        )
+        log.debug(f"Test id success: {success}")
+
+    return JSONResponse(
+        {
+            "test_id": test_id,
+            "zone": LEAK_ZONE,
+        }
+    )
 
 
 @router.get("/{test_id}")

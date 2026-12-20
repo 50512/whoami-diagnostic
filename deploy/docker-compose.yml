@@ -8,7 +8,6 @@ services:
       - IPV6_HOST=${IPV6_HOST}
       - MAIN_HOST=${MAIN_HOST}
       - REALTIME_URL=${REALTIME_URL}
-      - LEAK_ZONE=${DNS_ZONE}
       - TRUSTED_PROXIES=${TRUSTED_PROXIES_WEB}
       - TRUSTED_HEADERS=${TRUSTED_HEADERS}
     depends_on:
@@ -28,6 +27,7 @@ services:
       - REDIS_URL=redis://redis:6379/0
       - IPV4_HOST=${IPV4_HOST}
       - IPV6_HOST=${IPV6_HOST}
+      - LEAK_ZONE=${DNS_ZONE}
       - GEOIP_PATH=/var/opt/GeoIP
       - LOG_LEVEL=${LOG_LEVEL:-INFO}
       - LOG_FILE=/var/log/whoami/api.log

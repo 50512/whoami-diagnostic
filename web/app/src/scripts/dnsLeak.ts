@@ -4,6 +4,12 @@ import type { Attributions } from "./meta";
 import { fetchJSON } from "./lib/net";
 import { hidePlaceholders, unhideAll } from "./lib/dom";
 
+/** Respuesta del start de la prueba */
+interface StartLeak {
+  test_id: string;
+  zone: string;
+}
+
 /** Estructura de filtraciones ECS */
 interface ECSLeak {
   ecs_cidr: string;
@@ -30,53 +36,89 @@ export interface DNSLeak {
   attributions: Record<string, Attributions> | null;
 }
 
-/**
- * Obtiene los datos de DNS Leak y los dibuja en pantalla
- */
+/** Obtiene los datos de DNS Leak y los dibuja en pantalla */
 export async function loadDNSLeak(
   signal: AbortSignal | null = null,
 ): Promise<DNSLeak | null> {
-  const data = await getDNSLeak(signal);
+  const startResult = await fetchJSON<StartLeak>("/dns-leak/start", {
+    method: "POST",
+  });
+  if (!startResult) {
+    renderDNSStart(startResult);
+    renderDNSLeak(null);
+    return null;
+  }
+  const testID = startResult.test_id;
+  const leakZone = startResult.zone;
+  renderDNSStart(startResult);
+  const data = await getDNSLeak(testID, leakZone, signal);
   renderDNSLeak(data);
   return data;
 }
 
 /**
- * Ejecuta las peticiones al UUID en la zona de leak DNS y luego consulta
- * al endpoint del leak la información de los resolvers que consultaron el
- * UUID
+ * Ejecuta las peticiones al TEST_ID en la zona de leak DNS y luego
+ * consulta al endpoint del leak la información de los resolvers que
+ * consultaron el TEST_ID
  */
 export async function getDNSLeak(
+  testID: string,
+  leakZone: string,
   ctrlSignal: AbortSignal | null = null,
 ): Promise<DNSLeak | null> {
-  const test_id = crypto.randomUUID().replaceAll("-", "");
   let results: DNSLeak | null = null;
+  const cacheIPs: Array<string> = [];
+  let secuencialVoids = 0;
 
-  for (let j = 0; j < 4; j++) {
+  for (let j = 0; j < 8; j++) {
     const signals = [AbortSignal.timeout(2500)];
     if (ctrlSignal) signals.push(ctrlSignal);
     const signal = AbortSignal.any(signals);
-    const requests = [];
 
-    for (let i = 0; i < 10; i++) {
-      const url = `https://${j}.${i}.${test_id}.${window.__ENV__.LEAK_ZONE}`;
-      requests.push(
-        fetch(url, {
-          mode: "no-cors",
-          signal,
-        }).catch(() => {}),
-      );
+    for (let i = 0; i < 4; i++) {
+      if (ctrlSignal?.aborted) return null;
+      const url = `https://r${j}-${i}.${testID}.${leakZone}`;
+      await fetch(url, { mode: "no-cors", signal }).catch(() => {});
     }
 
-    await Promise.allSettled(requests);
-    if (ctrlSignal?.aborted) return null;
-  }
+    const preResults = await fetchJSON<DNSLeak>(`/dns-leak/${testID}`, {
+      signal: ctrlSignal,
+    });
 
-  results = await fetchJSON<DNSLeak>(`/dns-leak/${test_id}`, {
+    if (!preResults) continue;
+    const cacheSet = new Set(cacheIPs);
+    const toAddIPs: Array<string> = [];
+
+    Object.entries(preResults.resolvers).map(([_, value]) => {
+      const resolverIPs = value.ips;
+      if (!resolverIPs) return;
+
+      toAddIPs.push(...resolverIPs.filter((ip) => !cacheSet.has(ip)));
+    });
+
+    // Suma al contador por cada ronda sin nuevas IPs y regresa a 0 con cualquier longitud en peticiones
+    if (toAddIPs.length === 0) secuencialVoids++;
+    else secuencialVoids = 0;
+    cacheIPs.push(...toAddIPs);
+
+    if (secuencialVoids >= 2) break;
+  }
+  console.log(cacheIPs);
+  results = await fetchJSON<DNSLeak>(`/dns-leak/${testID}`, {
     signal: ctrlSignal,
   });
 
   return results;
+}
+
+/**
+ * Escribe la respuesta del DNS Leak Start en la vista RAW
+ */
+function renderDNSStart(start: StartLeak | null) {
+  const dnsLeakElement = document.getElementById(
+    "raw-leak-start",
+  ) as JsonViewElement | null;
+  if (dnsLeakElement) dnsLeakElement.data = start;
 }
 
 /**

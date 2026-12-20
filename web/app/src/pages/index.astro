@@ -106,14 +106,19 @@ import InfoLine from "../components/InfoLine.astro";
   </div>
 
   <div class="raw-view" id="raw-tab">
-    <RawCard title="/ip/detail" id="raw-ip-detail" collapse_depth={3} />
+    <RawCard title="GET /ip/detail" id="raw-ip-detail" collapse_depth={3} />
     <RawCard
-      title="/client/headers"
+      title="GET /client/headers"
       id="raw-client-headers"
       collapse_depth={3}
     />
-    <RawCard title="/dns-leak/{test_id}" id="raw-dns-leak" collapse_depth={2} />
-    <RawCard title="/info" id="raw-metadata" />
+    <RawCard title="POST /dns-leak/start" id="raw-leak-start" />
+    <RawCard
+      title="GET /dns-leak/{test_id}"
+      id="raw-dns-leak"
+      collapse_depth={2}
+    />
+    <RawCard title="GET /info" id="raw-metadata" />
     <RawCard
       title="RDAP-Registrant"
       id="raw-registrant-rdap"

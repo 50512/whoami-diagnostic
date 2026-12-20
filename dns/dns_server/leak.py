@@ -3,6 +3,7 @@ import ipaddress
 import logging
 import os
 import re
+import time
 from dataclasses import dataclass
 
 import dns.edns
@@ -47,8 +48,10 @@ SOA = dns.rrset.from_text(
 )
 NS = dns.rrset.from_text(ZONE, 3600, "IN", "NS", str(NS_HOST))
 
+ACTIVE_WINDOW = 60  # segundos
+
 LEAK_KEY_TTL = 60
-TEST_ID_RE = re.compile(r"^[a-f0-9]{32}$")  # Pendiente de reducir al nuevo formato
+TEST_ID_RE = re.compile(r"^[a-f0-9]{12}$")  # Formato reducido a 12 hex
 OUR_UDP_PAYLOAD = 1232  # Por DNS Flag Day 2020
 
 
@@ -137,8 +140,16 @@ class LeakService:
         """
 
         key = f"dnsleak:{test_id}"
-        log.info(f"{resolver_ip} ({dns.rdatatype.to_text(q_type)})")
         try:
+            issued = await self.redis.get(f"dnsleak:tok:{test_id}")
+            if issued is None or time.time() - int(issued) > ACTIVE_WINDOW:
+                log.debug(
+                    f"Se descarta {resolver_ip} por no estar registrado o superar la ventana activa"
+                )
+                return
+
+            log.info(f"{resolver_ip} ({dns.rdatatype.to_text(q_type)})")
+
             async with self.redis.pipeline(transaction=True) as pipe:
                 pipe.sadd(key, resolver_ip).expire(key, LEAK_KEY_TTL)
                 if ecs_cidr:
@@ -159,7 +170,7 @@ def udp_limit(query: dns.message.Message) -> int:
 
 def extract_test_id(q_name: dns.name.Name) -> str | None:
     """
-    Extrae el identificador (32 caracteres alfanuméricos)
+    Extrae el identificador (12 caracteres alfanuméricos)
     de test/usuario de las consultas. Devuelve el identificador
     en caso existir.
     """

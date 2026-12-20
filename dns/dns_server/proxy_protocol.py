@@ -33,7 +33,7 @@ class ProxyPolicy:
         Genera la política de proxies desde las variables de entorno.
         """
 
-        mode = os.environ.get("PROXY_PROTOCOL", "ON").strip().upper()
+        mode = os.environ.get("PROXY_PROTOCOL", "OFF").strip().upper()
         if mode not in ("ON", "OFF"):
             raise SystemExit(f"PROXY_PROTOCOL invalido: {mode} (ON|OFF)")
         if mode == "OFF":

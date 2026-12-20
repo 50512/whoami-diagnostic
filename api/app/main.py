@@ -16,6 +16,7 @@ from app.lib.bootstrap.rdap import IANA_SOURCES
 from app.lib.geoip_utils import GeoIPManager
 from app.lib.ip_addr_utils import is_valid_ip
 from app.routers import client, dns_leak, ip, meta
+from app.routers.dns_leak import LEAK_ZONE
 
 ENABLE_DOCS = str(os.getenv("ENABLE_DOCS")).lower() in ("1", "on", "enable", "true")
 
@@ -94,8 +95,10 @@ app = FastAPI(
 )
 app.include_router(ip.router)
 app.include_router(client.router)
-app.include_router(dns_leak.router)
 app.include_router(meta.router)
+
+if LEAK_ZONE is not None:
+    app.include_router(dns_leak.router)
 
 
 @app.middleware("http")

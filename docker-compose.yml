@@ -12,7 +12,6 @@ services:
       - IPV6_HOST=${IPV6_HOST}
       - MAIN_HOST=${MAIN_HOST}
       - REALTIME_URL=${REALTIME_URL}
-      - LEAK_ZONE=${DNS_ZONE} # Sin zona por defecto
       - WEB_ENV=${WEB_ENV}
     volumes:
       - ./web/caddy:/etc/caddy
@@ -47,6 +46,7 @@ services:
       - REDIS_URL=redis://redis:6379/0
       - IPV4_HOST=${IPV4_HOST}
       - IPV6_HOST=${IPV6_HOST}
+      - LEAK_ZONE=${DNS_ZONE} # Sin zona por defecto
       - LOG_LEVEL=${LOG_LEVEL}
       - ENABLE_DOCS=${ENABLE_DOCS}
     depends_on:
@@ -65,6 +65,7 @@ services:
       - DNS_ZONE=${DNS_ZONE}
       - NS_HOST=${NS_HOST}
       - HOSTMASTER_MAIL=${HOSTMASTER_MAIL}
+      - PROXY_PROTOCOL=ON
       - DNS_PORT=53 # dentro del contenedor escucha en 53
       - LOG_LEVEL=${LOG_LEVEL}
     volumes:

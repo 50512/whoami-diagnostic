@@ -4,16 +4,6 @@ Registro de los cambios efectuados y los cambios pendientes.
 
 ## Pendientes
 
-**Tratar con urgencia:**
-
-- [ ] _Leak DNS_: Reducir longitud del token.
-- [ ] _Leak DNS_: Test deshabilitado por defecto, habilitado solo con HOST leak.
-- [ ] _Leak DNS_: Rondas cambiadas a max 4 paralelas hasta 2 que no sumen IPs.
-- [ ] _Leak DNS_: Token pedido por `POST` al servidor.
-- [ ] _Leak DNS_: Devuelve `NODATA`, `NOERROR` y `SOA` a toda petición a la zona.
-- [ ] _Leak DNS_: TTL a 5s.
-- [ ] _Leak DNS_: Caché de uso de 24 horas para cada token (ningún token generado en las últimas 24 horas se registra nuevamente).
-
 ---
 
 - [ ] Página de docs: Endpoints disponibles, como usar, limitantes respecto a la GUI.
@@ -21,6 +11,23 @@ Registro de los cambios efectuados y los cambios pendientes.
 - [ ] Metadata para SEO (necesita implementación en el UI-Kit).
 
 ## Versiones
+
+### v0.25.0 (aún no lanzada)
+
+- Añadido `PROXY_PROTOCOL_DNS` para habilitar el PP en el servidor DNS.
+- Añadido `TRUSTED_PROXIES_DNS` para especificar los rangos confiables.
+- Las variables de entorno `TRUSTED_*` reemplazan los valores por defecto, en vez de añadirse a la lista.
+- `TTL` DNS mínimo a 5 segundos.
+- Se requiere `DNS_ZONE`, `NS_HOST` y `HOSTMASTER_MAIL` válidos para levantar el servidor DNS.
+- Formato del `test_id` en la prueba de filtración DNS reducido a 12 caracteres.
+- Añadido `/dns-leak/start`: `POST` que genera el `test_id`, soluciona colisiones y lo devuelve para el uso en el test.
+- Las consultas del _leak DNS_ desde el _front_ se realizan secuencialmente en rondas de 4, hasta 8 rondas.
+- Se detienen las consultas del _leak DNS_ tras 2 rondas sin IPs nuevas.
+- _Front_ no realiza ninguna consulta al _leak DNS_ si no logra inicializar contra `/dns-leak/start`.
+- Servidor DNS solo registra los `test_id` creados por la API durante su ventana activa (60s).
+- Arreglado pequeño bug de renderizado en las `InfoLines` del _front_.
+- API deshabilita el router de `/dns-leak` si no existe zona delegada.
+- Cambios menores en la vista _RAW_.
 
 ### v0.24.0
 
