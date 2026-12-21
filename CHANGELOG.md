@@ -18,6 +18,7 @@ Registro de los cambios efectuados y los cambios pendientes.
 - Las variables de entorno `TRUSTED_*` reemplazan los valores por defecto, en vez de añadirse a la lista.
 - `TTL` DNS mínimo a 5 segundos.
 - Se requiere `DNS_ZONE`, `NS_HOST` y `HOSTMASTER_MAIL` válidos para levantar el servidor DNS.
+- API requiere `LEAK_ZONE` para servir los _endpoints_ de `/dns-leak` y entregar la zona al _front_.
 - El contenedor WEB ya no necesita `LEAK_ZONE`.
 - Servidor DNS ahora responde `NOERROR` y `NODATA` en lugar del _loopback_, con `SOA` y `NS` configurados.
 - Se eliminó la variable `ANSWER_IP`.
@@ -33,6 +34,8 @@ Registro de los cambios efectuados y los cambios pendientes.
 - Cambios menores en la vista _RAW_.
 - Servidor DNS dentro del perfil `dns-leak` en los `docker-compose.yml`.
 - Soporte para resultados con `count: 0` en las pruebas DNS.
+- _Rate limit_ personalizado para los `/dns-leak`.
+- _Front_ cambió el _timeout_ de 2.5s por ronda a 750ms por petición en las pruebas DNS.
 
 ### v0.24.0
 

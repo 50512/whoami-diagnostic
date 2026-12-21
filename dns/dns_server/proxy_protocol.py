@@ -40,10 +40,7 @@ class ProxyPolicy:
             return cls(False, ())
 
         nets: list[IPNetwork] = []
-        for item in (os.environ.get("TRUSTED_PROXIES") or _DEFAULT_TRUSTED).split(" "):
-            item = item.strip()
-            if not item:
-                continue
+        for item in (os.environ.get("TRUSTED_PROXIES") or _DEFAULT_TRUSTED).split():
             try:
                 nets.append(ipaddress.ip_network(item, strict=False))
             except ValueError:

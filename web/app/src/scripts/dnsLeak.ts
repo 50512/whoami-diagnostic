@@ -70,15 +70,17 @@ export async function getDNSLeak(
   const cacheIPs: Array<string> = [];
   let secuencialVoids = 0;
 
-  for (let j = 0; j < 8; j++) {
-    const signals = [AbortSignal.timeout(2500)];
-    if (ctrlSignal) signals.push(ctrlSignal);
-    const signal = AbortSignal.any(signals);
-
+  for (let j = 0; j < 10; j++) {
     for (let i = 0; i < 4; i++) {
       if (ctrlSignal?.aborted) return null;
       const url = `https://r${j}-${i}.${testID}.${leakZone}`;
-      await fetch(url, { mode: "no-cors", signal }).catch(() => {});
+      await fetch(url, {
+        mode: "no-cors",
+        signal: AbortSignal.any([
+          AbortSignal.timeout(750),
+          ...(ctrlSignal ? [ctrlSignal] : []),
+        ]),
+      }).catch(() => {});
     }
 
     const preResults = await fetchJSON<DNSLeak>(`/dns-leak/${testID}`, {
@@ -99,11 +101,11 @@ export async function getDNSLeak(
     // Suma al contador por cada ronda sin nuevas IPs y regresa a 0 con cualquier longitud en peticiones
     if (toAddIPs.length === 0) secuencialVoids++;
     else secuencialVoids = 0;
-    // cacheIPs.push(...toAddIPs);
+    cacheIPs.push(...toAddIPs);
 
     if (secuencialVoids >= 2) break;
   }
-  console.log(cacheIPs);
+  // console.log(cacheIPs);
   results = await fetchJSON<DNSLeak>(`/dns-leak/${testID}`, {
     signal: ctrlSignal,
   });

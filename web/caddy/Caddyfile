@@ -57,6 +57,15 @@
 	header @html Accept-CH "Sec-CH-UA-Platform-Version, Sec-CH-UA-Arch, Sec-CH-UA-Bitness, Sec-CH-UA-Model, Sec-CH-UA-Full-Version-List, Sec-CH-UA-WoW64, Sec-CH-UA-Form-Factors"
 }
 
+(proxy_api) {
+	import accept_ch
+	import cors_headers
+	import cache_dynamic
+	reverse_proxy api:8000 {
+		header_up X-Forwarded-For {client_ip}
+	}
+}
+
 (to_api) {
 	rate_limit {
 		zone by_ip {
@@ -66,12 +75,35 @@
 		}
 	}
 
-	import accept_ch
-	import cors_headers
-	import cache_dynamic
-	reverse_proxy api:8000 {
-		header_up X-Forwarded-For {client_ip}
+	import proxy_api
+}
+
+(to_dns_leak) {
+	rate_limit {
+		zone leak_start {
+			match {
+				method POST
+				path /dns-leak/start
+			}
+			key {client_ip}
+			events 10
+			window 1m
+		}
+		zone leak_read {
+			match {
+				method GET
+			}
+			key {http.request.uri.path}
+			events 20
+			window 1m
+		}
+		zone leak_ip {
+			key {client_ip}
+			events 150
+			window 1m
+		}
 	}
+	import proxy_api
 }
 
 :80 {
@@ -87,10 +119,15 @@
 
 	# Rutas de API
 	@api_paths {
-		path /ip /ip/* /dns-leak /dns-leak/* /client /client/* /ready /info /all /all.txt
+		path /ip /ip/* /client /client/* /ready /info /all /all.txt
 	}
 	handle @api_paths {
 		import to_api
+	}
+
+	@dns_leak path /dns-leak /dns-leak/*
+	handle @dns_leak {
+		import to_dns_leak
 	}
 
 	# Hosts ipv4 e ipv6 van directo a la API

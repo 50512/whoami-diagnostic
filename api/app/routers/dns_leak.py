@@ -35,13 +35,19 @@ async def create_id(request: Request):
 
     success = None
     tries = 0
-    while success is None and tries < 20:
-        test_id = secrets.token_hex(TEST_ID_LEN // 2)
-        success = await redis.set(
-            f"{LEAK_KEY_PREFIX}tok:{test_id}", now, nx=True, ex=TEST_ID_USE_TTL
+    try:
+        while success is None and tries < 20:
+            test_id = secrets.token_hex(TEST_ID_LEN // 2)
+            success = await redis.set(
+                f"{LEAK_KEY_PREFIX}tok:{test_id}", now, nx=True, ex=TEST_ID_USE_TTL
+            )
+            tries += 1
+            log.debug(f"Test id success: {success}")
+    except Exception:
+        return JSONResponse(
+            {"error": "dns leak unavailable"},
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
         )
-        tries += 1
-        log.debug(f"Test id success: {success}")
 
     if success is None:
         return JSONResponse(
