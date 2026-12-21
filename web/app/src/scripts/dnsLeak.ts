@@ -99,7 +99,7 @@ export async function getDNSLeak(
     // Suma al contador por cada ronda sin nuevas IPs y regresa a 0 con cualquier longitud en peticiones
     if (toAddIPs.length === 0) secuencialVoids++;
     else secuencialVoids = 0;
-    cacheIPs.push(...toAddIPs);
+    // cacheIPs.push(...toAddIPs);
 
     if (secuencialVoids >= 2) break;
   }
@@ -129,7 +129,7 @@ export function renderDNSLeak(leak: DNSLeak | null) {
     "raw-dns-leak",
   ) as JsonViewElement | null;
 
-  if (!leak || leak.count <= 0)
+  if (!leak)
     return document
       .querySelectorAll(".dns-info-block>.placeholder")
       .forEach((ele) => ele.replaceChildren("-"));
@@ -143,27 +143,33 @@ export function renderDNSLeak(leak: DNSLeak | null) {
     .forEach((ele) => ele.replaceChildren(""));
 
   const ecsCache: Record<string, Array<ECSLeak>> = {};
-  Object.entries(leak.resolvers).map(([key, value]) => {
-    const resolverLine = document.createElement("span");
+  if (leak.count > 0) {
+    Object.entries(leak.resolvers).map(([key, value]) => {
+      const resolverLine = document.createElement("span");
 
-    let asnOrgs: Array<string> | null = null;
-    let partners: string | null = null;
-    if (value.asns_org && value.asns_org.length > 0) asnOrgs = value.asns_org;
+      let asnOrgs: Array<string> | null = null;
+      let partners: string | null = null;
+      if (value.asns_org && value.asns_org.length > 0) asnOrgs = value.asns_org;
 
-    if (asnOrgs) {
-      asnOrgs = asnOrgs.filter((item) => item !== key);
-      if (asnOrgs.length > 0) partners = `(${asnOrgs.join(", ")})`;
-    }
+      if (asnOrgs) {
+        asnOrgs = asnOrgs.filter((item) => item !== key);
+        if (asnOrgs.length > 0) partners = `(${asnOrgs.join(", ")})`;
+      }
 
-    resolverLine.textContent = `${key} ${partners ?? ""}`;
+      resolverLine.textContent = `${key} ${partners ?? ""}`;
+      document
+        .querySelector("#resolvers-block>.empty-line")
+        ?.appendChild(resolverLine);
+
+      if (value.ecs.length > 0) {
+        ecsCache[key] = value.ecs;
+      }
+    });
+  } else {
     document
       .querySelector("#resolvers-block>.empty-line")
-      ?.appendChild(resolverLine);
-
-    if (value.ecs.length > 0) {
-      ecsCache[key] = value.ecs;
-    }
-  });
+      ?.replaceChildren("-");
+  }
 
   const ecsCacheList = Object.entries(ecsCache);
   if (ecsCacheList.length <= 0)

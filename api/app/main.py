@@ -97,7 +97,7 @@ app.include_router(ip.router)
 app.include_router(client.router)
 app.include_router(meta.router)
 
-if LEAK_ZONE is not None:
+if LEAK_ZONE:
     app.include_router(dns_leak.router)
 
 

@@ -49,6 +49,7 @@ services:
       - geoipupdate
 
   dns:
+    profiles: ["dns-leak"]
     image: ghcr.io/50512/whoami-dns:${IMAGE_TAG:-latest}
     restart: unless-stopped
     ports:

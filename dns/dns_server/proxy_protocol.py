@@ -6,7 +6,7 @@ from dataclasses import dataclass
 log = logging.getLogger("dns")
 
 _DEFAULT_TRUSTED = (
-    "127.0.0.0/8,10.0.0.0/8,172.16.0.0/12,192.168.0.0/16,::1/128,fc00::/7"
+    "127.0.0.0/8 10.0.0.0/8 172.16.0.0/12 192.168.0.0/16 ::1/128 fc00::/7"
 )
 
 IPNetwork = ipaddress.IPv4Network | ipaddress.IPv6Network
@@ -33,14 +33,14 @@ class ProxyPolicy:
         Genera la política de proxies desde las variables de entorno.
         """
 
-        mode = os.environ.get("PROXY_PROTOCOL", "OFF").strip().upper()
+        mode = (os.environ.get("PROXY_PROTOCOL") or "OFF").strip().upper()
         if mode not in ("ON", "OFF"):
             raise SystemExit(f"PROXY_PROTOCOL invalido: {mode} (ON|OFF)")
         if mode == "OFF":
             return cls(False, ())
 
         nets: list[IPNetwork] = []
-        for item in os.environ.get("TRUSTED_PROXIES", _DEFAULT_TRUSTED).split(","):
+        for item in (os.environ.get("TRUSTED_PROXIES") or _DEFAULT_TRUSTED).split(" "):
             item = item.strip()
             if not item:
                 continue

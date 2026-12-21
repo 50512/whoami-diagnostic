@@ -53,6 +53,7 @@ services:
       - redis
 
   dns:
+    profiles: ["dns-leak"]
     build:
       context: ./dns
       dockerfile: Dockerfile.dev

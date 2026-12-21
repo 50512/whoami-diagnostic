@@ -14,7 +14,9 @@ from app.lib.ip_addr_utils import ip_key, net_key
 log = logging.getLogger("fastapi.dnsleak")
 router = APIRouter(prefix="/dns-leak", tags=["dns-leak"])
 
-LEAK_ZONE = os.environ.get("LEAK_ZONE")
+ACTIVE_WINDOW = 60
+
+LEAK_ZONE = (os.environ.get("LEAK_ZONE") or "").strip() or None
 TEST_ID_LEN = 12  # Siempre número par
 TEST_ID_RE = re.compile(rf"^[a-f0-9]{{{TEST_ID_LEN}}}$")
 LEAK_KEY_PREFIX = "dnsleak:"
@@ -32,12 +34,20 @@ async def create_id(request: Request):
     now = int(time.time())
 
     success = None
-    while success is None:
-        test_id = secrets.token_hex(int(TEST_ID_LEN / 2))
+    tries = 0
+    while success is None and tries < 20:
+        test_id = secrets.token_hex(TEST_ID_LEN // 2)
         success = await redis.set(
             f"{LEAK_KEY_PREFIX}tok:{test_id}", now, nx=True, ex=TEST_ID_USE_TTL
         )
+        tries += 1
         log.debug(f"Test id success: {success}")
+
+    if success is None:
+        return JSONResponse(
+            {"error": "dns leak unavailable"},
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+        )
 
     return JSONResponse(
         {
@@ -61,6 +71,28 @@ async def dns_leak(test_id: str, request: Request):
         )
 
     redis = request.app.state.redis
+
+    try:
+        issued = await redis.get(f"{LEAK_KEY_PREFIX}tok:{test_id}")
+        if issued is None or time.time() - int(issued) > ACTIVE_WINDOW:
+            return JSONResponse(
+                {"error": "not found entries with token"},
+                status_code=status.HTTP_404_NOT_FOUND,
+            )
+    except Exception:
+        log.exception("Error al consultar redis")
+        return JSONResponse(
+            {"error": "dns leak unavailable"},
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+        )
+
+    response = {
+        "test_id": test_id,
+        "count": 0,
+        "resolvers": {},
+        "attributions": None,
+    }
+
     try:
         log.debug(f"Leyendo token: {test_id}")
         key = LEAK_KEY_PREFIX + test_id
@@ -74,24 +106,18 @@ async def dns_leak(test_id: str, request: Request):
         )
 
     if not ips:
-        return JSONResponse(
-            {"error": "not found entries with token"},
-            status_code=status.HTTP_404_NOT_FOUND,
-        )
+        return JSONResponse(response)
 
     log.debug(f"Lista de IP: {ips}")
     if ecs_members:
         log.debug(f"ECS: {ecs_members}")
     resolvers = get_resolvers_mmdb(ips, ecs_members, request)
 
-    return JSONResponse(
-        {
-            "test_id": test_id,
-            "count": len(resolvers),
-            "resolvers": resolvers,
-            "attributions": MMDB_ATTRIBUTIONS,
-        }
-    )
+    response["resolvers"] = resolvers
+    response["count"] = len(resolvers)
+    response["attributions"] = MMDB_ATTRIBUTIONS
+
+    return JSONResponse(response)
 
 
 def get_resolvers_mmdb(ips: set[str], ecs_members: set[str], request: Request) -> dict:

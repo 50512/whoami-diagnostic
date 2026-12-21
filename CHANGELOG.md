@@ -4,8 +4,7 @@ Registro de los cambios efectuados y los cambios pendientes.
 
 ## Pendientes
 
----
-
+- [ ]
 - [ ] Página de docs: Endpoints disponibles, como usar, limitantes respecto a la GUI.
 - [ ] Descargar los resultados (json, md o pdf).
 - [ ] Metadata para SEO (necesita implementación en el UI-Kit).
@@ -14,11 +13,15 @@ Registro de los cambios efectuados y los cambios pendientes.
 
 ### v0.25.0 (aún no lanzada)
 
-- Añadido `PROXY_PROTOCOL_DNS` para habilitar el PP en el servidor DNS.
+- Añadido `PROXY_PROTOCOL_DNS` para habilitar el PP en el servidor DNS. `OFF` por defecto.
 - Añadido `TRUSTED_PROXIES_DNS` para especificar los rangos confiables.
 - Las variables de entorno `TRUSTED_*` reemplazan los valores por defecto, en vez de añadirse a la lista.
 - `TTL` DNS mínimo a 5 segundos.
 - Se requiere `DNS_ZONE`, `NS_HOST` y `HOSTMASTER_MAIL` válidos para levantar el servidor DNS.
+- El contenedor WEB ya no necesita `LEAK_ZONE`.
+- Servidor DNS ahora responde `NOERROR` y `NODATA` en lugar del _loopback_, con `SOA` y `NS` configurados.
+- Se eliminó la variable `ANSWER_IP`.
+- Añadido soporte para servidor DNS por TCP.
 - Formato del `test_id` en la prueba de filtración DNS reducido a 12 caracteres.
 - Añadido `/dns-leak/start`: `POST` que genera el `test_id`, soluciona colisiones y lo devuelve para el uso en el test.
 - Las consultas del _leak DNS_ desde el _front_ se realizan secuencialmente en rondas de 4, hasta 8 rondas.
@@ -28,6 +31,8 @@ Registro de los cambios efectuados y los cambios pendientes.
 - Arreglado pequeño bug de renderizado en las `InfoLines` del _front_.
 - API deshabilita el router de `/dns-leak` si no existe zona delegada.
 - Cambios menores en la vista _RAW_.
+- Servidor DNS dentro del perfil `dns-leak` en los `docker-compose.yml`.
+- Soporte para resultados con `count: 0` en las pruebas DNS.
 
 ### v0.24.0
 
