@@ -44,6 +44,7 @@ async def create_id(request: Request):
             tries += 1
             log.debug(f"Test id success: {success}")
     except Exception:
+        log.exception("Error al consultar redis")
         return JSONResponse(
             {"error": "dns leak unavailable"},
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,

@@ -11,7 +11,7 @@ Registro de los cambios efectuados y los cambios pendientes.
 
 ## Versiones
 
-### v0.25.0 (aún no lanzada)
+### v0.25.0
 
 - Añadido `PROXY_PROTOCOL_DNS` para habilitar el PP en el servidor DNS. `OFF` por defecto.
 - Añadido `TRUSTED_PROXIES_DNS` para especificar los rangos confiables.
@@ -22,10 +22,10 @@ Registro de los cambios efectuados y los cambios pendientes.
 - El contenedor WEB ya no necesita `LEAK_ZONE`.
 - Servidor DNS ahora responde `NOERROR` y `NODATA` en lugar del _loopback_, con `SOA` y `NS` configurados.
 - Se eliminó la variable `ANSWER_IP`.
-- Añadido soporte para servidor DNS por TCP.
+- Añadido soporste para servidor DNS por TCP.
 - Formato del `test_id` en la prueba de filtración DNS reducido a 12 caracteres.
 - Añadido `/dns-leak/start`: `POST` que genera el `test_id`, soluciona colisiones y lo devuelve para el uso en el test.
-- Las consultas del _leak DNS_ desde el _front_ se realizan secuencialmente en rondas de 4, hasta 8 rondas.
+- Las consultas del _leak DNS_ desde el _front_ se realizan secuencialmente en rondas de 4, hasta 10 rondas.
 - Se detienen las consultas del _leak DNS_ tras 2 rondas sin IPs nuevas.
 - _Front_ no realiza ninguna consulta al _leak DNS_ si no logra inicializar contra `/dns-leak/start`.
 - Servidor DNS solo registra los `test_id` creados por la API durante su ventana activa (60s).
@@ -36,6 +36,7 @@ Registro de los cambios efectuados y los cambios pendientes.
 - Soporte para resultados con `count: 0` en las pruebas DNS.
 - _Rate limit_ personalizado para los `/dns-leak`.
 - _Front_ cambió el _timeout_ de 2.5s por ronda a 750ms por petición en las pruebas DNS.
+- Después de cada ronda se guarda un caché del resultado actual. En caso de error, devuelve el último resultado guardado.
 
 ### v0.24.0
 

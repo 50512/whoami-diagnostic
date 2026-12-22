@@ -68,6 +68,7 @@ export async function getDNSLeak(
 ): Promise<DNSLeak | null> {
   let results: DNSLeak | null = null;
   const cacheIPs: Array<string> = [];
+  let lastResults: DNSLeak | null = null;
   let secuencialVoids = 0;
 
   for (let j = 0; j < 10; j++) {
@@ -87,7 +88,8 @@ export async function getDNSLeak(
       signal: ctrlSignal,
     });
 
-    if (!preResults) continue;
+    if (!preResults) break;
+    lastResults = preResults;
     const cacheSet = new Set(cacheIPs);
     const toAddIPs: Array<string> = [];
 
@@ -102,13 +104,13 @@ export async function getDNSLeak(
     if (toAddIPs.length === 0) secuencialVoids++;
     else secuencialVoids = 0;
     cacheIPs.push(...toAddIPs);
-
     if (secuencialVoids >= 2) break;
   }
   // console.log(cacheIPs);
-  results = await fetchJSON<DNSLeak>(`/dns-leak/${testID}`, {
-    signal: ctrlSignal,
-  });
+  results =
+    (await fetchJSON<DNSLeak>(`/dns-leak/${testID}`, {
+      signal: ctrlSignal,
+    })) ?? lastResults;
 
   return results;
 }
